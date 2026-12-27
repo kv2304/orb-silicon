@@ -12,13 +12,14 @@ from orb_models.forcefield.pretrained import orb_v3_conservative_inf_omat
 
 from mlips.data import load, split
 from mlips.evaluate import errors, predict
-from mlips.finetune import energy_shift, finetune, training_order
+from mlips.finetune import VACANCIES, energy_shift, finetune, training_order
 
 ROOT = Path(__file__).resolve().parent.parent
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--sizes", type=int, nargs="+", default=[50, 100, 200, 400])
 parser.add_argument("--steps", type=int, default=1000)
+parser.add_argument("--no-vacancies", action="store_true", help="leave vacancies out of training and validation")
 parser.add_argument("--quick", action="store_true", help="small structures only, results not kept")
 args = parser.parse_args()
 RESULTS, CKPTS = ROOT / "results" / "finetune", ROOT / "ckpts"
@@ -26,6 +27,7 @@ if args.quick:
     RESULTS = CKPTS = ROOT / "ckpts" / "quick"
 RESULTS.mkdir(parents=True, exist_ok=True)
 CKPTS.mkdir(exist_ok=True)
+PREFIX = "no_vacancy" if args.no_vacancies else "orb"
 
 
 def save(rows, path):
@@ -58,7 +60,10 @@ rest = np.flatnonzero(~test & usable)
 inner = split([structures[i] for i in rest], seed=1)
 train, validation = rest[~inner], rest[inner]
 train = train[training_order(types[train])]
-validation = validation[training_order(types[validation])][:50]
+validation = validation[training_order(types[validation])]
+if args.no_vacancies:
+    train, validation = (part[~np.isin(types[part], VACANCIES)] for part in (train, validation))
+validation = validation[:50]
 test = np.flatnonzero(test & usable)
 if args.quick:
     test = test[training_order(types[test])][:20]
@@ -69,7 +74,7 @@ save(before, RESULTS / "orb_0.csv")
 print(f"pretrained: test force RMSE {next(r for r in before if r['type'] == 'all')['force_rmse_eV_A']:.4f}")
 
 for size in args.sizes:
-    if (RESULTS / f"orb_{size}.csv").exists() and not args.quick:
+    if (RESULTS / f"{PREFIX}_{size}.csv").exists() and not args.quick:
         print(f"{size}: already done")
         continue
     print(f"{size} structures", flush=True)
@@ -77,12 +82,12 @@ for size in args.sizes:
         device="cpu", precision="float32-high", compile=False, train=True)
     log = finetune(model, adapter, [structures[i] for i in train[:size]],
                    [structures[i] for i in validation], shift, args.steps)
-    torch.save(model.state_dict(), CKPTS / f"orb_{size}.pt")
-    save(log, RESULTS / f"log_{size}.csv")
+    torch.save(model.state_dict(), CKPTS / f"{PREFIX}_{size}.pt")
+    save(log, RESULTS / f"{PREFIX}_log_{size}.csv" if args.no_vacancies else RESULTS / f"log_{size}.csv")
 
     predictions = predict([structures[i] for i in test], ORBCalculator(model, adapter, device="cpu"))
     after = errors([structures[i] for i in test], predictions)
     for name in ("all", "dia"):
         row = next(r for r in after if r["type"] == name)
         print(f"{size}: {name} force RMSE {row['force_rmse_eV_A']:.4f}", flush=True)
-    save(after, RESULTS / f"orb_{size}.csv")
+    save(after, RESULTS / f"{PREFIX}_{size}.csv")

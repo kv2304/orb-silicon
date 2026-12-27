@@ -19,7 +19,7 @@ RAW = ROOT / "data" / "raw"
 DFT = "https://raw.githubusercontent.com/libAtoms/silicon-testing-framework/master/test-results"
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--sizes", type=int, nargs="+", default=[0, 50, 100, 200, 400])
+parser.add_argument("--models", nargs="+", default=["orb_0", "orb_50", "orb_100", "orb_200", "no_vacancy_400", "orb_400"])
 args = parser.parse_args()
 
 
@@ -38,12 +38,13 @@ rows = [{"model": "DFT", "lattice_constant_A": round(reference["a0"], 3), "bulk_
          "optical_THz": round(bands["DFT"][0, 0, -1], 2), "phonon_rmse_THz": 0,
          "vacancy_eV": round(dft("vacancy-energy")["vacancy_energy"], 2), "converged": True}]
 
-for size in args.sizes:
+for checkpoint in args.models:
+    kind, size = checkpoint.rsplit("_", 1)
     model, adapter = orb_v3_conservative_inf_omat(device="cpu", precision="float64", compile=False)
-    if size:
-        model.load_state_dict(torch.load(ROOT / "ckpts" / f"orb_{size}.pt", map_location="cpu"))
+    if size != "0":
+        model.load_state_dict(torch.load(ROOT / "ckpts" / f"{checkpoint}.pt", map_location="cpu"))
     calc = ORBCalculator(model, adapter, device="cpu")
-    name = f"Orb + {size}" if size else "Orb"
+    name = "Orb" if size == "0" else f"Orb + {size}" + (" no vacancies" if kind == "no_vacancy" else "")
     a, B = equation_of_state(calc)
     bands[name] = dispersion(phonons(calc, a))
     energy, converged = vacancy(calc, a)

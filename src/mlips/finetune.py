@@ -9,6 +9,7 @@ from orb_models.common.training.util import get_optim
 from mlips.evaluate import rms
 
 WEIGHTS = {"energy": 1.0, "grad_forces": 1.0, "confidence": 0.0}
+VACANCIES = ("vacancy", "divacancy")
 
 
 def training_order(types, seed=0):
