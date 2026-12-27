@@ -1,0 +1,9 @@
+ase
+lmdb
+mace-torch
+matplotlib
+numpy
+orb-models
+orjson
+pytest
+torch==2.12.*
