@@ -1,0 +1,9 @@
+model,atoms,ms_per_atom,hardware
+orb,64,3.222,"arm64 CPU, 4 threads, float32"
+orb,216,2.79,"arm64 CPU, 4 threads, float32"
+orb,512,2.984,"arm64 CPU, 4 threads, float32"
+mace_mh_1,64,4.971,"arm64 CPU, 4 threads, float32"
+mace_mh_1,216,5.802,"arm64 CPU, 4 threads, float32"
+mace_mh_1,512,13.238,"arm64 CPU, 4 threads, float32"
+dft dia,128,5838.8,"CASTEP, cores not recorded"
+dft vacancy,215,34379.7,"CASTEP, cores not recorded"

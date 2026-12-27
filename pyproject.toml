@@ -2,7 +2,7 @@
 name = "mlips"
 version = "0.1.0"
 requires-python = "==3.12.*"
-dependencies = ["ase", "lmdb", "mace-torch", "matplotlib", "numpy", "orb-models", "orjson", "torch==2.12.*"]
+dependencies = ["ase", "lmdb", "mace-torch", "matplotlib", "numpy", "orb-models", "orjson", "phonopy", "torch==2.12.*"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
