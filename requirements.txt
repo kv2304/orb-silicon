@@ -1,10 +1,12 @@
 ase
+jupyter
 lmdb
 mace-torch
 matplotlib
 numpy
 orb-models
 orjson
+pandas
 phonopy
 pytest
 torch==2.12.*
