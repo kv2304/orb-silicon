@@ -8,7 +8,8 @@ from ase.db import connect
 
 from mlips.data import load
 from mlips.evaluate import rms
-from mlips.structure import depth, height, neighbours
+from mlips.plot import error_map
+from mlips.structure import depth, neighbours
 
 ROOT = Path(__file__).resolve().parent.parent
 FIG_DIR = ROOT / "figures"
@@ -51,18 +52,5 @@ fig.savefig(FIG_DIR / "F_err-vs-depth.png", dpi=200, bbox_inches="tight")
 slabs = np.flatnonzero(types == "surface_001")
 order = np.argsort([rms(errors["orb"][i]) for i in slabs])
 median = slabs[order[len(slabs) // 2]]
-slab = structures[median]
-x, y, _ = slab.get_positions(wrap=True).T
-front = np.argsort(-y)
-
-fig, axes = plt.subplots(1, 2, figsize=(9, 3.6), sharey=True)
-for (name, label), ax in zip(models.items(), axes):
-    error = np.linalg.norm(errors[name][median], axis=1)
-    points = ax.scatter(x[front], height(slab)[front], c=error[front], s=170,
-                        vmin=0, vmax=0.45, edgecolors="k", linewidths=0.5)
-    ax.set_title(label)
-    ax.set_xlabel("$x$ / Å")
-    ax.set_aspect("equal")
-axes[0].set_ylabel("height / Å")
-fig.colorbar(points, ax=axes, label="force error / eV Å$^{-1}$", shrink=0.8, extend="max")
-fig.savefig(FIG_DIR / "F_err-map.png", dpi=200, bbox_inches="tight")
+error_map(structures[median], {label: errors[name][median] for name, label in models.items()}).savefig(
+    FIG_DIR / "F_err-map.png", dpi=200, bbox_inches="tight")
